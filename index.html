@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Pipeline</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600;700&display=swap');
+
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --border: #e3e2df;
+    --border-strong: #d4d3cf;
+    --text: #1a1a1a;
+    --text-muted: #6b6a68;
+    --text-light: #9b9a97;
+    --p1: #f0fdf4;
+    --p1-border: #86efac;
+    --p1-accent: #16a34a;
+    --p2: #fff7ed;
+    --p2-border: #fdba74;
+    --p2-accent: #ea580c;
+    --p3: #eff6ff;
+    --p3-border: #93c5fd;
+    --p3-accent: #2563eb;
+    --p4: #fdf4ff;
+    --p4-border: #d8b4fe;
+    --p4-accent: #9333ea;
+    --p5: #f0fdf4;
+    --p5-border: #86efac;
+    --p5-accent: #15803d;
+    --arrow: #c8c7c3;
+    --tag-bg: #f1f0ec;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 48px 32px;
+    min-height: 100vh;
+  }
+
+  .page {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  .page-header {
+    margin-bottom: 40px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .page-icon { font-size: 40px; margin-bottom: 12px; display: block; }
+
+  .page-title {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .page-subtitle {
+    font-size: 14px;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  .pipeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .phase-connector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    position: relative;
+  }
+
+  .phase-connector::before {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 50%;
+    width: 2px;
+    background: var(--border-strong);
+    transform: translateX(-50%);
+  }
+
+  .phase-connector-icon {
+    background: var(--bg);
+    border: 2px solid var(--border-strong);
+    border-radius: 50%;
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    z-index: 1;
+    position: relative;
+  }
+
+  .phase {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.2s;
+  }
+
+  .phase:hover { box-shadow: var(--shadow-md); }
+
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 1.5px solid var(--border);
+  }
+
+  .phase-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .phase-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .phase-body {
+    padding: 20px;
+  }
+
+  /* Phase-specific colors */
+  .phase-1 .phase-header { background: var(--p1); }
+  .phase-1 .phase-badge { background: var(--p1-border); color: var(--p1-accent); }
+  .phase-1 { border-color: var(--p1-border); }
+
+  .phase-2 .phase-header { background: var(--p2); }
+  .phase-2 .phase-badge { background: var(--p2-border); color: var(--p2-accent); }
+  .phase-2 { border-color: var(--p2-border); }
+
+  .phase-3 .phase-header { background: var(--p3); }
+  .phase-3 .phase-badge { background: var(--p3-border); color: var(--p3-accent); }
+  .phase-3 { border-color: var(--p3-border); }
+
+  .phase-4 .phase-header { background: var(--p4); }
+  .phase-4 .phase-badge { background: var(--p4-border); color: var(--p4-accent); }
+  .phase-4 { border-color: var(--p4-border); }
+
+  .phase-5 .phase-header { background: var(--p5); }
+  .phase-5 .phase-badge { background: var(--p5-border); color: var(--p5-accent); }
+  .phase-5 { border-color: var(--p5-border); }
+
+  /* Node cards */
+  .nodes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .nodes.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .nodes.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .nodes.centered { justify-content: center; }
+
+  .node {
+    background: var(--tag-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text);
+    line-height: 1.5;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .node-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+
+  .node-text { flex: 1; }
+
+  .node-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-light);
+    margin-bottom: 2px;
+  }
+
+  .node-value {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .node.warning {
+    background: #fff7ed;
+    border-color: #fdba74;
+    color: #7c2d12;
+  }
+
+  .node.highlight {
+    background: var(--p3);
+    border-color: var(--p3-border);
+  }
+
+  .node.merge {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    grid-column: 1 / -1;
+    justify-content: center;
+    text-align: center;
+    padding: 14px;
+  }
+
+  .node.postmerge {
+    background: #f5f3ff;
+    border-color: #c4b5fd;
+    grid-column: 1 / -1;
+  }
+
+  /* Transform phase layout */
+  .transform-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .transform-sources {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .transform-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-light);
+    font-size: 12px;
+    gap: 8px;
+    padding: 4px 0;
+  }
+
+  .transform-arrow::before,
+  .transform-arrow::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border-strong);
+    max-width: 80px;
+  }
+
+  .arrow-dots {
+    display: flex;
+    gap: 3px;
+  }
+  .arrow-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--border-strong);
+  }
+
+  .stat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    background: rgba(0,0,0,0.04);
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-top: 4px;
+    color: var(--text-muted);
+  }
+
+  .stat-chip.down { color: var(--p1-accent); }
+  .stat-chip.warn { color: var(--p2-accent); }
+
+  /* Export row */
+  .export-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .export-card {
+    background: var(--tag-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .export-type {
+    font-family: 'DM Mono', monospace;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .export-desc {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* Validate row */
+  .validate-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .validate-card {
+    background: var(--tag-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .check-icon {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: #dcfce7;
+    border: 1.5px solid #86efac;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .validate-name {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+
+  .validate-desc {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .validate-card.chart {
+    grid-column: 1 / -1;
+    background: #f0fdf4;
+    border-color: #86efac;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-light);
+    margin-bottom: 10px;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="page-header">
+    <span class="page-icon">🗂️</span>
+    <div class="page-title">Global Health Data Pipeline</div>
+    <div class="page-subtitle">End-to-end ETL architecture · 5 phases · 7 source datasets</div>
+  </div>
+
+  <div class="pipeline">
+
+    <!-- PHASE 1: EXTRACT -->
+    <div class="phase phase-1">
+      <div class="phase-header">
+        <span class="phase-badge">Phase 01</span>
+        <span class="phase-title">Extract</span>
+      </div>
+      <div class="phase-body">
+        <div class="nodes">
+          <div class="node" style="flex:1">
+            <span class="node-icon">📥</span>
+            <div class="node-text">
+              <div class="node-label">extract_wb.py</div>
+              World Bank API → CSV
+            </div>
+          </div>
+          <div class="node" style="flex:1">
+            <span class="node-icon">📁</span>
+            <div class="node-text">
+              <div class="node-label">Pre-downloaded Files</div>
+              OWID · Kaggle · UNICEF · WHO · CDC
+              <div><span class="stat-chip">5 sources</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase-connector"><div class="phase-connector-icon">↓</div></div>
+
+    <!-- PHASE 2: PROFILE -->
+    <div class="phase phase-2">
+      <div class="phase-header">
+        <span class="phase-badge">Phase 02</span>
+        <span class="phase-title">Profile</span>
+      </div>
+      <div class="phase-body">
+        <div class="nodes">
+          <div class="node" style="flex:1">
+            <span class="node-icon">🔍</span>
+            <div class="node-text">
+              <div class="node-label">profile_data.py</div>
+              Analyze schemas & patterns
+            </div>
+          </div>
+          <div class="node warning" style="flex:1">
+            <span class="node-icon">⚠️</span>
+            <div class="node-text">
+              <div class="node-label">Issue Detected</div>
+              Missing ISO3 in WHO, Kaggle, CDC
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase-connector"><div class="phase-connector-icon">↓</div></div>
+
+    <!-- PHASE 3: TRANSFORM -->
+    <div class="phase phase-3">
+      <div class="phase-header">
+        <span class="phase-badge">Phase 03</span>
+        <span class="phase-title">Transform — Engineering Core</span>
+      </div>
+      <div class="phase-body">
+        <div class="transform-layout">
+
+          <div>
+            <div class="section-label">Source Cleaners</div>
+            <div class="transform-sources">
+
+              <div class="node">
+                <span class="node-icon">🗺️</span>
+                <div class="node-text">
+                  <div class="node-label">build_iso3_mapping</div>
+                  236 countries dict
+                </div>
+              </div>
+
+              <div class="node">
+                <span class="node-icon">🌍</span>
+                <div class="node-text">
+                  <div class="node-label">clean_owid</div>
+                  <span class="stat-chip down">21,565 → 17,464 rows</span>
+                </div>
+              </div>
+
+              <div class="node">
+                <span class="node-icon">🏦</span>
+                <div class="node-text">
+                  <div class="node-label">clean_worldbank</div>
+                  <span class="stat-chip down">16,926 → 16,670 rows</span>
+                </div>
+              </div>
+
+              <div class="node">
+                <span class="node-icon">📊</span>
+                <div class="node-text">
+                  <div class="node-label">clean_kaggle</div>
+                  Corrections + Map
+                </div>
+              </div>
+
+              <div class="node">
+                <span class="node-icon">👶</span>
+                <div class="node-text">
+                  <div class="node-label">clean_unicef</div>
+                  Filter SEX='_T' + Dedup
+                </div>
+              </div>
+
+              <div class="node">
+                <span class="node-icon">🏥</span>
+                <div class="node-text">
+                  <div class="node-label">clean_who</div>
+                  Filter COUNTRY+TOTAL + Map
+                </div>
+              </div>
+
+              <div class="node" style="grid-column: 1 / -1">
+                <span class="node-icon">🇺🇸</span>
+                <div class="node-text">
+                  <div class="node-label">clean_cdc</div>
+                  Parse XLSX + Hardcode USA
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="transform-arrow">
+            <div class="arrow-dots"><div class="arrow-dot"></div><div class="arrow-dot"></div><div class="arrow-dot"></div></div>
+            <span>All cleaners feed into merge</span>
+            <div class="arrow-dots"><div class="arrow-dot"></div><div class="arrow-dot"></div><div class="arrow-dot"></div></div>
+          </div>
+
+          <div>
+            <div class="section-label">Merge & Post-process</div>
+            <div class="nodes" style="flex-direction:column">
+              <div class="node highlight">
+                <span class="node-icon">🔗</span>
+                <div class="node-text">
+                  <div class="node-label">merge_all</div>
+                  Sequential OUTER JOIN on <code style="font-family:'DM Mono',monospace;font-size:11px;background:rgba(0,0,0,0.06);padding:1px 4px;border-radius:3px">iso3</code> × <code style="font-family:'DM Mono',monospace;font-size:11px;background:rgba(0,0,0,0.06);padding:1px 4px;border-radius:3px">year</code>
+                </div>
+              </div>
+              <div class="node">
+                <span class="node-icon">🔧</span>
+                <div class="node-text">
+                  <div class="node-label">Post-merge Processing</div>
+                  Backfill → Drop Aggregates → Sort
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="phase-connector"><div class="phase-connector-icon">↓</div></div>
+
+    <!-- PHASE 4: EXPORT -->
+    <div class="phase phase-4">
+      <div class="phase-header">
+        <span class="phase-badge">Phase 04</span>
+        <span class="phase-title">Export</span>
+      </div>
+      <div class="phase-body">
+        <div class="export-row">
+          <div class="export-card">
+            <div class="export-type">.csv</div>
+            <div class="export-desc">Global Data Exchange</div>
+          </div>
+          <div class="export-card">
+            <div class="export-type">.parquet</div>
+            <div class="export-desc">Big Data Tools</div>
+          </div>
+          <div class="export-card">
+            <div class="export-type">.json</div>
+            <div class="export-desc">Web APIs & Dashboards</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase-connector"><div class="phase-connector-icon">↓</div></div>
+
+    <!-- PHASE 5: VALIDATE -->
+    <div class="phase phase-5">
+      <div class="phase-header">
+        <span class="phase-badge">Phase 05</span>
+        <span class="phase-title">Validate & Analyze</span>
+      </div>
+      <div class="phase-body">
+        <div class="validate-row">
+
+          <div class="validate-card">
+            <div class="check-icon">✓</div>
+            <div>
+              <div class="validate-name">audit.py</div>
+              <div class="validate-desc">Post-merge audit</div>
+            </div>
+          </div>
+
+          <div class="validate-card">
+            <div class="check-icon">✓</div>
+            <div>
+              <div class="validate-name">dq_framework.py</div>
+              <div class="validate-desc">5-dimension data quality</div>
+            </div>
+          </div>
+
+          <div class="validate-card">
+            <div class="check-icon">✓</div>
+            <div>
+              <div class="validate-name">value_added_report.py</div>
+              <div class="validate-desc">Raw vs. final comparison</div>
+            </div>
+          </div>
+
+          <div class="validate-card">
+            <div class="check-icon">✓</div>
+            <div>
+              <div class="validate-name">methodology_conflicts.py</div>
+              <div class="validate-desc">Detect cross-source conflicts</div>
+            </div>
+          </div>
+
+          <div class="validate-card chart">
+            <div class="check-icon" style="background:#dcfce7">📊</div>
+            <div>
+              <div class="validate-name">eda_insights.py</div>
+              <div class="validate-desc">Exploratory visualizations & statistical insights</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</body>
+</html>
